@@ -1,3 +1,53 @@
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+  /* Base */
+  --bs-body-bg: #242424;            /* --background */
+  --bs-body-color: #edf0ea;         /* --text */
+  /* Brand */
+  --bs-primary: #b7c4ab;             /* --primary */
+  --bs-secondary: #485b65;           /* --secondary */
+  /* Accent / state */
+  --bs-danger: #8788ab;              /* --accent */
+  --bs-warning: #8788ab;
+  /* Text */
+  --bs-emphasis-color: #edf0ea;
+  --bs-secondary-color: rgba(237, 240, 234, 0.75);
+  --bs-tertiary-color: rgba(237, 240, 234, 0.5);
+  /* Background layers */
+  --bs-secondary-bg: #111311;
+  --bs-tertiary-bg: #1a1d1a;
+  /* Links */
+  --bs-link-color: #b7c4ab;
+  --bs-link-hover-color: #d3ddc9;
+  /* Borders */
+  --bs-border-color: rgba(237, 240, 234, 0.2);
+}
+
+[data-bs-theme="light"] {
+  color-scheme: light;
+  /* Base */
+  --bs-body-bg: #f7f8f6;             /* --background */
+  --bs-body-color: #12150f;          /* --text */
+  /* Brand */
+  --bs-primary: #47543b;             /* --primary */
+  --bs-secondary: #9aadb7;           /* --secondary */
+  /* Accent / state */
+  --bs-danger: #545578;              /* --accent */
+  --bs-warning: #545578;
+  /* Text */
+  --bs-emphasis-color: #12150f;
+  --bs-secondary-color: rgba(18, 21, 15, 0.7);
+  --bs-tertiary-color: rgba(18, 21, 15, 0.45);
+  /* Background layers */
+  --bs-secondary-bg: #eef0ed;
+  --bs-tertiary-bg: #e4e7e2;
+  /* Links */
+  --bs-link-color: #47543b;
+  --bs-link-hover-color: #2f3927;
+  /* Borders */
+  --bs-border-color: rgba(18, 21, 15, 0.15);
+}
+
 html {
   font-size: 14px;
 }
@@ -18,5 +68,77 @@ html {
 }
 
 body {
+  transition: background-color 0.5s ease, color 0.5s ease;
+  background-color: var(--bs-body-bg);
   margin-bottom: 60px;
 }
+
+.favicon {
+  width: 24px;
+  height: 24px;
+}
+
+/* ==========================================================
+    THEME SWITCHER BUTTON
+========================================================== */
+.theme-btn {
+  width: 28px;
+  height: 28px;
+  position: relative;
+  background: none;
+  padding: 0;
+}
+
+.theme-btn:active {
+  border: none;
+}
+
+.theme-btn-accent {
+  border: none;
+  z-index: 1;
+}
+.theme-btn-accent:hover {
+  opacity: 0.5;
+}
+
+#theme-toggle {
+  transition: transform 0.3s ease;
+}
+
+#theme-toggle.rotate {
+  transform: rotate(360deg);
+  position: relative;
+  padding: 0;
+}
+
+.icon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.sun {
+  opacity: 1;
+  transform: rotate(0deg);
+}
+
+.moon {
+  opacity: 0;
+  transform: rotate(-90deg);
+}
+
+[data-bs-theme="dark"] .sun {
+  opacity: 0;
+  transform: rotate(90deg);
+}
+
+[data-bs-theme="dark"] .moon {
+  opacity: 1;
+  transform: rotate(0deg);
+}
+/* ==========================================================
+    THEME SWITCHER BUTTON
+========================================================== */
