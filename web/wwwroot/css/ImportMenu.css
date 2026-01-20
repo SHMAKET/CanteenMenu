@@ -1,0 +1,9 @@
+.dropZone {
+    transition: all 0.5s ease, color 0.5s ease;
+}
+
+.dropZone-shadow {
+    box-shadow:
+            0 0 0 0.1rem var(--bs-primary),
+            0 0 0 0.25rem var(--bs-secondary);
+}

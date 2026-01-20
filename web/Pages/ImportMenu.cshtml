@@ -1,0 +1,49 @@
+@page
+@model web.Pages.ImportMenuModel
+@{
+    ViewData["Title"] = "Импорт меню";
+}
+
+<link rel="stylesheet"  href="css/ImportMenu.css"/>
+
+<form method="post" enctype="multipart/form-data">
+
+    <!-- drag & drop зона -->
+    <div class="mb-3">
+        <label class="form-label">Загрузить файл Excel (.xls, .xlsx)</label>
+
+        <div id="dropZone" class="border border-2 rounded p-4 text-center dropZone">
+            <p class="mb-2">Перетащите файл сюда или нажмите для выбора</p>
+            <input type="file"
+                   id="excelFile"
+                   name="ExcelFile"
+                   accept=".xls,.xlsx"
+                   class="form-control d-none">
+            <button type="button" class="btn btn-outline-secondary">
+                Выбрать файл
+            </button>
+        </div>
+
+        <div class="form-text" id="fileName"></div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        Продолжить
+    </button>
+
+</form>
+
+@if (Model.Messages.Any())
+{
+    <div class="alert alert-info mt-3">
+        <ul class="mb-0">
+            @foreach (var msg in Model.Messages)
+            {
+                <li>@msg</li>
+            }
+        </ul>
+    </div>
+}
+
+<script src="js/ImportMenu.js"></script>
+
