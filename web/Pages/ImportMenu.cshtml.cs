@@ -4,10 +4,10 @@ using Core.Services;
 
 namespace web.Pages;
 
-public class ImportMenuModel(ILogger<ImportMenuModel> logger, IExcelMealParser parser) : PageModel
+public class ImportMenuModel(ILogger<ImportMenuModel> logger, IExcelDishesParser parser) : PageModel
 {
     private readonly ILogger<ImportMenuModel> _logger = logger;
-    private readonly IExcelMealParser _parser = parser;
+    private readonly IExcelDishesParser _parser = parser;
     
     [BindProperty]
     public IFormFile? ExcelFile { get; set; }

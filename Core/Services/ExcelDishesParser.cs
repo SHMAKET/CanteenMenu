@@ -3,9 +3,9 @@ using ExcelDataReader;
 
 namespace Core.Services;
 
-public class ExcelMealParser : IExcelMealParser
+public class ExcelDishesParser : IExcelDishesParser
 {
-    public IReadOnlyList<Meal> Parse(Stream excelStream)
+    public IReadOnlyList<Dish> Parse(Stream excelStream)
     {
         System.Text.Encoding.RegisterProvider(
             System.Text.CodePagesEncodingProvider.Instance);
@@ -14,7 +14,7 @@ public class ExcelMealParser : IExcelMealParser
         var dataSet = reader.AsDataSet();
         var table = dataSet.Tables[0];
 
-        var result = new List<Meal>();
+        var result = new List<Dish>();
         
         for (var i = 4; i < table.Rows.Count; i++)
         {
@@ -25,10 +25,10 @@ public class ExcelMealParser : IExcelMealParser
             if (name == DBNull.Value)
                 continue;
 
-            if (!double.TryParse(row[3].ToString(), out var price))
+            if (!decimal.TryParse(row[3].ToString(), out var price))
                 continue;
-
-            result.Add(new Meal(name.ToString()!, price));
+            
+            result.Add(new Dish {  Name = name.ToString()!, Price = price });
         }
 
         return result;
