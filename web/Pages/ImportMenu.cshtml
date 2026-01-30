@@ -4,11 +4,23 @@
     ViewData["Title"] = "Импорт меню";
 }
 
-<link rel="stylesheet"  href="css/ImportMenu.css"/>
+<link rel="stylesheet" href="css/ImportMenu.css" asp-append-version="true"/>
+
+@if (Model.Messages.Any())
+{
+    <div class="alert alert-info">
+        <ul class="mb-0">
+            @foreach (var msg in Model.Messages)
+            {
+                <li><pre>@msg</pre></li>
+            }
+        </ul>
+    </div>
+}
 
 <form method="post" enctype="multipart/form-data">
 
-    <!-- drag & drop зона -->
+    <!-- drag & drop zone -->
     <div class="mb-3">
         <label class="form-label">Загрузить файл Excel (.xls, .xlsx)</label>
 
@@ -27,23 +39,33 @@
         <div class="form-text" id="fileName"></div>
     </div>
 
-    <button type="submit" class="btn btn-primary">
-        Продолжить
-    </button>
+    <button type="submit" class="btn btn-primary"> Продолжить </button>
 
-</form>
-
-@if (Model.Messages.Any())
-{
-    <div class="alert alert-info mt-3">
-        <ul class="mb-0">
-            @foreach (var msg in Model.Messages)
+    
+    @if (Model.Dishes != null && Model.Dishes.Any())
+    {
+        <table class="table border-bottom align-middle">
+            <thead>
+            <tr>
+                <th class="text-center">Наименование</th>
+                <th class="text-center">Цена</th>
+            </tr>
+            </thead>
+            @foreach (var dish in Model.Dishes)
             {
-                <li>@msg</li>
+                <tr>
+                    <div class="table-row">
+                        <td>@dish.Name</td>
+                        <td>@dish.Price.ToString("F2")</td>
+                    </div>
+                </tr>
             }
-        </ul>
-    </div>
-}
+        </table>
+    
+        <button class="btn btn-primary">Подтвердить</button>
+    }
+    
+</form>
 
 <script src="js/ImportMenu.js"></script>
 

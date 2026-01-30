@@ -7,3 +7,17 @@
             0 0 0 0.1rem var(--bs-primary),
             0 0 0 0.25rem var(--bs-secondary);
 }
+
+.alert-info {
+    color: var(--bs-body-color);
+    background-color: var(--bs-secondary);
+    border-color: var(--bs-warning);
+}
+
+/*
+.alert-info {
+    color: #600505;
+    background-color: #fccfcf;
+    border-color: #000000;
+}
+ */

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Core.Services;
+using Data.Models;
 
 namespace web.Pages;
 
@@ -13,6 +14,7 @@ public class ImportMenuModel(ILogger<ImportMenuModel> logger, IExcelDishesParser
     public IFormFile? ExcelFile { get; set; }
 
     public List<string> Messages { get; private set; } = [];
+    public IReadOnlyList<Dish>? Dishes { get; private set; }
 
     public IActionResult OnPost()
     {
@@ -22,17 +24,29 @@ public class ImportMenuModel(ILogger<ImportMenuModel> logger, IExcelDishesParser
             return Page();
         }
 
-        using var stream = ExcelFile.OpenReadStream();
-        var meals = _parser.Parse(stream);
-
-        Messages.Add($"Файл обработан. Найдено блюд: {meals.Count}");
-
-        // для теста парсинга
-        foreach (var meal in meals)
+        try
         {
-            Messages.Add($"{meal.Name} — {meal.Price}");
+            using var stream = ExcelFile.OpenReadStream();
+            Dishes = _parser.Parse(stream);
+        }
+        catch (ExcelDataReader.Exceptions.HeaderException)
+        {
+            Messages.Add("Не файл exel (.xls,.xlsx)");
+            return Page();
+        }
+        catch (ExcelDataReader.Exceptions.InvalidPasswordException)
+        {
+            Messages.Add("Файл защищен паролем, уберите парольную защиту");
+            return Page();
+        }
+        catch (Exception e)
+        {
+            Messages.Add(e.GetType().Name + ": " + e.Message);
+            return Page();
         }
 
+        Messages.Add($"Файл обработан. Найдено блюд: {Dishes.Count}");
+        
         return Page();
     }
     
