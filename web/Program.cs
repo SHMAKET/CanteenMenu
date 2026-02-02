@@ -1,6 +1,19 @@
 using Core.Services;
+using System.Globalization;
+using Microsoft.AspNetCore.Localization;
 
+var culture = new CultureInfo("ru-RU");
 var builder = WebApplication.CreateBuilder(args);
+
+CultureInfo.DefaultThreadCurrentCulture = culture;
+CultureInfo.DefaultThreadCurrentUICulture = culture;
+
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+{
+    options.DefaultRequestCulture = new RequestCulture(culture);
+    options.SupportedCultures = [culture];
+    options.SupportedUICultures = [culture];
+});
 
 // Add services to the container.
 builder.Services.AddRazorPages();
@@ -16,6 +29,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseRequestLocalization();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthorization();

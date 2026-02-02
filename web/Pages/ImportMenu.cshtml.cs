@@ -1,7 +1,8 @@
+using System.Text.Json;
+using Core.Dto;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Core.Services;
-using Data.Models;
 
 namespace web.Pages;
 
@@ -9,14 +10,14 @@ public class ImportMenuModel(ILogger<ImportMenuModel> logger, IExcelDishesParser
 {
     private readonly ILogger<ImportMenuModel> _logger = logger;
     private readonly IExcelDishesParser _parser = parser;
+    private const string TempKey = "PreviewDishes";
     
     [BindProperty]
     public IFormFile? ExcelFile { get; set; }
-
     public List<string> Messages { get; private set; } = [];
-    public IReadOnlyList<Dish>? Dishes { get; private set; }
+    public IReadOnlyList<DishDto>? Dishes { get; private set; }
 
-    public IActionResult OnPost()
+    public IActionResult OnPostPreview()
     {
         if (ExcelFile == null || ExcelFile.Length == 0)
         {
@@ -27,7 +28,11 @@ public class ImportMenuModel(ILogger<ImportMenuModel> logger, IExcelDishesParser
         try
         {
             using var stream = ExcelFile.OpenReadStream();
-            Dishes = _parser.Parse(stream);
+            var parsed = _parser.Parse(stream).ToList();
+
+            TempData[TempKey] = JsonSerializer.Serialize(parsed);
+            Dishes = parsed;
+            
         }
         catch (ExcelDataReader.Exceptions.HeaderException)
         {
@@ -46,7 +51,24 @@ public class ImportMenuModel(ILogger<ImportMenuModel> logger, IExcelDishesParser
         }
 
         Messages.Add($"Файл обработан. Найдено блюд: {Dishes.Count}");
+        return Page();
+    }
+    
+    public IActionResult OnPostConfirm()
+    {
+        if (!TempData.TryGetValue(TempKey, out var json))
+        {
+            Messages.Add("Нет данных для подтверждения");
+            return Page();
+        }
+
+        Dishes = JsonSerializer.Deserialize<List<DishDto>>(json!.ToString()!)!;
         
+        // save implementation
+        
+        Messages.Add($"Подтверждено {Dishes.Count} блюд из меню на {Dishes[0].MenuDate.ToString("dd MMMM yyyy (dddd)")}");
+        Dishes = null;
+
         return Page();
     }
     

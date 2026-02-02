@@ -39,30 +39,29 @@
         <div class="form-text" id="fileName"></div>
     </div>
 
-    <button type="submit" class="btn btn-primary"> Продолжить </button>
+    <button type="submit" class="btn btn-primary" asp-page-handler="Preview"> Продолжить </button>
 
     
     @if (Model.Dishes != null && Model.Dishes.Any())
     {
+        <h3>Меню на @(Model.Dishes[0].MenuDate.ToString("dd MMMM yyyy (dddd)"))</h3>
         <table class="table border-bottom align-middle">
             <thead>
-            <tr>
-                <th class="text-center">Наименование</th>
-                <th class="text-center">Цена</th>
-            </tr>
+                <tr>
+                    <th class="text-center">Наименование</th>
+                    <th class="text-center">Цена</th>
+                </tr>
             </thead>
             @foreach (var dish in Model.Dishes)
             {
                 <tr>
-                    <div class="table-row">
-                        <td>@dish.Name</td>
-                        <td>@dish.Price.ToString("F2")</td>
-                    </div>
+                    <td>@dish.Name</td>
+                    <td>@dish.Price.ToString("F2")</td>
                 </tr>
             }
         </table>
     
-        <button class="btn btn-primary">Подтвердить</button>
+        <button type="submit" class="btn btn-primary" asp-page-handler="Confirm">Подтвердить</button>
     }
     
 </form>
