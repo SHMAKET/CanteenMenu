@@ -3,18 +3,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Data;
 
-public class DatabaseContext : DbContext
+public class DatabaseContext(DbContextOptions<DatabaseContext> options) : DbContext(options)
 {
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<Menu> Menus => Set<Menu>();
     public DbSet<Dish> Dishes => Set<Dish>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderDish> OrderDishes => Set<OrderDish>();
-
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
-        base.OnConfiguring(optionsBuilder);
-    }
 
     protected override void OnModelCreating(ModelBuilder model)
     {

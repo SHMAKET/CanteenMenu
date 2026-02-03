@@ -2,14 +2,18 @@ using System.Text.Json;
 using Core.Dto;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Core.Services;
+using Core.Interfaces;
 
 namespace web.Pages;
 
-public class ImportMenuModel(ILogger<ImportMenuModel> logger, IExcelDishesParser parser) : PageModel
+public class ImportMenuModel(
+    ILogger<ImportMenuModel> logger, 
+    IExcelDishesParser parser,
+    IMenuImportService menuImportService) : PageModel
 {
     private readonly ILogger<ImportMenuModel> _logger = logger;
     private readonly IExcelDishesParser _parser = parser;
+    private readonly IMenuImportService _menuImportService = menuImportService;
     private const string TempKey = "PreviewDishes";
     
     [BindProperty]
@@ -54,7 +58,7 @@ public class ImportMenuModel(ILogger<ImportMenuModel> logger, IExcelDishesParser
         return Page();
     }
     
-    public IActionResult OnPostConfirm()
+    public  async Task<IActionResult> OnPostConfirm()
     {
         if (!TempData.TryGetValue(TempKey, out var json))
         {
@@ -64,9 +68,9 @@ public class ImportMenuModel(ILogger<ImportMenuModel> logger, IExcelDishesParser
 
         Dishes = JsonSerializer.Deserialize<List<DishDto>>(json!.ToString()!)!;
         
-        // save implementation
+        await _menuImportService.ImportAsync(Dishes);
         
-        Messages.Add($"Подтверждено {Dishes.Count} блюд из меню на {Dishes[0].MenuDate.ToString("dd MMMM yyyy (dddd)")}");
+        Messages.Add($"Подтверждено {Dishes.Count} блюд из меню на {Dishes[0].MenuDate.ToString("dd MMMM yyyyг. (dddd)")}");
         Dishes = null;
 
         return Page();

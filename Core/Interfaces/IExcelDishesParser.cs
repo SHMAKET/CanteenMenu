@@ -1,6 +1,6 @@
 using Core.Dto;
 
-namespace Core.Services;
+namespace Core.Interfaces;
 
 using Data.Models;
 

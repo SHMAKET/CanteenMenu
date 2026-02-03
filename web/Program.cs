@@ -1,9 +1,15 @@
 using Core.Services;
+using Core.Interfaces;
 using System.Globalization;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.EntityFrameworkCore;
 
 var culture = new CultureInfo("ru-RU");
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext<Data.DatabaseContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection")));
 
 CultureInfo.DefaultThreadCurrentCulture = culture;
 CultureInfo.DefaultThreadCurrentUICulture = culture;
@@ -18,6 +24,7 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
 // Add services to the container.
 builder.Services.AddRazorPages();
 builder.Services.AddScoped<IExcelDishesParser, ExcelDishesParser>();
+builder.Services.AddScoped<IMenuImportService, MenuImportService>();
 
 var app = builder.Build();
 

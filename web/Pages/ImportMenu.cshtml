@@ -44,7 +44,7 @@
     
     @if (Model.Dishes != null && Model.Dishes.Any())
     {
-        <h3>Меню на @(Model.Dishes[0].MenuDate.ToString("dd MMMM yyyy (dddd)"))</h3>
+        <h3>Меню на @(Model.Dishes[0].MenuDate.ToString("dd MMMM yyyyг. (dddd)"))</h3>
         <table class="table border-bottom align-middle">
             <thead>
                 <tr>
