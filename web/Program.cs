@@ -25,6 +25,7 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
 builder.Services.AddRazorPages();
 builder.Services.AddScoped<IExcelDishesParser, ExcelDishesParser>();
 builder.Services.AddScoped<IMenuImportService, MenuImportService>();
+builder.Services.AddScoped<IDishesService, DishesService>();
 
 var app = builder.Build();
 
