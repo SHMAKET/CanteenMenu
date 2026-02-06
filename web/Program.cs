@@ -23,9 +23,11 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
 
 // Add services to the container.
 builder.Services.AddRazorPages();
+builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IExcelDishesParser, ExcelDishesParser>();
 builder.Services.AddScoped<IMenuImportService, MenuImportService>();
 builder.Services.AddScoped<IDishesService, DishesService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
 
 var app = builder.Build();
 

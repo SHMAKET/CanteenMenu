@@ -4,5 +4,6 @@ namespace Core.Interfaces;
 
 public interface IDishesService
 {
-    Task<IReadOnlyList<DishDto>> GetMenuAsync(DateOnly date);
+    Task<IReadOnlyList<DishDto>> GetListMenuAsync(DateOnly date);
+    public DishDto? GetDishById(int id);
 }

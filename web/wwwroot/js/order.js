@@ -1,65 +1,92 @@
-const meals = [
-    { id: 1, name: "Борщ", price: 120 },
-    { id: 2, name: "Пюре с котлетой", price: 180 },
-    { id: 3, name: "Плов", price: 200 },
-    { id: 4, name: "Салат овощной", price: 80 }
-];
+// ===== DATA =====
+let meals = [];
+const selectedMeals = new Map();
 
+// ===== ELEMENTS =====
+const form = document.querySelector("form");
 const personnelNumberInput = document.getElementById("personnelNumber");
 const fioInput = document.getElementById("FIO");
-
-
-function buildQuery() {
-    const params = new URLSearchParams();
-    
-    if (personnelNumberInput.value) {
-        params.append("personnelNumber", personnelNumberInput.value);
-    }
-
-    if (fioInput.value) {
-        params.append("FIO", fioInput.value);
-    }
-    
-    let index = 0;
-    selectedMeals.forEach(m => {
-        params.append(`meals[${index}].Id`, m.id);
-        params.append(`meals[${index}].Qty`, m.qty);
-        index++;
-    });
-
-    return params.toString();
-}
-
-
-document.querySelector("form").addEventListener("submit", e => {
-    e.preventDefault();
-
-    const baseUrl = window.location.pathname;
-    const query = buildQuery();
-
-    window.location.href = `${baseUrl}?${query}`;
-});
-
-
-const selectedMeals = new Map();
 
 const mealSelect = document.getElementById("mealSelect");
 const tableBody = document.getElementById("mealTableBody");
 const totalSumEl = document.getElementById("totalSum");
+const addMealBtn = document.getElementById("addMealBtn");
 
-function renderSelect() {
-    mealSelect.innerHTML = `<option value="">Выберите блюдо</option>`;
-    meals.forEach(m => {
-        if (!selectedMeals.has(m.id)) {
-            mealSelect.innerHTML +=
-                `<option value="${m.id}">${m.name} — ${m.price}</option>`;
-        }
-    });
+// ===== API =====
+async function loadMeals() {
+    const res = await fetch('/OrderPage?handler=Meals');
+    if (!res.ok) throw new Error("Meals loading failed");
+    return res.json();
 }
 
+// ===== INIT =====
+async function init() {
+    meals = await loadMeals();
+    renderSelect();
+}
+
+init();
+
+// ===== QUERY =====
+function buildQuery() {
+    const params = new URLSearchParams();
+
+    if (personnelNumberInput.value)
+        params.append("personnelNumber", personnelNumberInput.value);
+
+    if (fioInput.value)
+        params.append("FIO", fioInput.value);
+
+    let index = 0;
+    for (const meal of selectedMeals.values()) {
+        params.append(`meals[${index}].Id`, meal.id);
+        params.append(`meals[${index}].Qty`, meal.qty);
+        index++;
+    }
+
+    return params.toString();
+}
+
+// ===== RENDER =====
+function renderSelect() {
+    mealSelect.innerHTML = `<option value="">Выберите блюдо</option>`;
+
+    meals
+        .filter(m => !selectedMeals.has(m.id))
+        .forEach(m => {
+            const option = document.createElement("option");
+            option.value = m.id;
+            option.textContent = `${m.name} — ${m.price}`;
+            mealSelect.appendChild(option);
+        });
+}
+
+function renderRow(meal) {
+    const row = document.createElement("tr");
+    row.dataset.id = meal.id;
+
+    row.innerHTML = `
+        <td>${meal.name}</td>
+        <td class="text-end">${meal.price}</td>
+        <td class="text-center">
+            <input type="number" min="1" value="${meal.qty}"
+                   class="form-control form-control-sm text-center qty">
+        </td>
+        <td class="text-end sum">${meal.price * meal.qty}</td>
+        <td class="text-center">
+            <button type="button" class="btn btn-sm btn-danger remove">✕</button>
+        </td>
+    `;
+
+    return row;
+}
+
+// ===== LOGIC =====
 function recalcTotal() {
     let total = 0;
-    selectedMeals.forEach(m => total += m.price * m.qty);
+    for (const m of selectedMeals.values()) {
+        total += m.price * m.qty;
+    }
     totalSumEl.textContent = total;
 }
 
@@ -68,27 +95,17 @@ function addMeal() {
     if (!id) return;
 
     const meal = meals.find(m => m.id === id);
-    selectedMeals.set(id, { ...meal, qty: 1 });
+    const mealData = { ...meal, qty: 1 };
 
-    const row = document.createElement("tr");
-    row.dataset.id = id;
-    row.innerHTML = `
-        <td>${meal.name}</td>
-        <td class="text-end">${meal.price}</td>
-        <td class="text-center">
-            <input type="number" min="1" value="1"
-                   class="form-control form-control-sm text-center qty table-number-input">
-        </td>
-        <td class="text-end sum">${meal.price}</td>
-        <td class="text-center">
-            <button type="button" class="btn btn-sm btn-danger remove">✕</button>
-        </td>
-    `;
+    selectedMeals.set(id, mealData);
+    tableBody.appendChild(renderRow(mealData));
 
-    tableBody.appendChild(row);
     renderSelect();
     recalcTotal();
 }
+
+// ===== EVENTS =====
+addMealBtn.addEventListener("click", addMeal);
 
 tableBody.addEventListener("input", e => {
     if (!e.target.classList.contains("qty")) return;
@@ -97,10 +114,10 @@ tableBody.addEventListener("input", e => {
     const id = Number(row.dataset.id);
     const qty = Math.max(1, Number(e.target.value));
 
-    selectedMeals.get(id).qty = qty;
-    row.querySelector(".sum").textContent =
-        selectedMeals.get(id).price * qty;
+    const meal = selectedMeals.get(id);
+    meal.qty = qty;
 
+    row.querySelector(".sum").textContent = meal.price * qty;
     recalcTotal();
 });
 
@@ -112,10 +129,13 @@ tableBody.addEventListener("click", e => {
 
     selectedMeals.delete(id);
     row.remove();
+
     renderSelect();
     recalcTotal();
 });
 
-document.getElementById("addMealBtn").addEventListener("click", addMeal);
-
-renderSelect();
+form.addEventListener("submit", e => {
+    e.preventDefault();
+    window.location.href =
+        `${window.location.pathname}?handler=Order&${buildQuery()}`;
+});
