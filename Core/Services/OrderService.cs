@@ -3,10 +3,11 @@ using Core.Interfaces;
 using Data;
 using Data.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Core.Services;
 
-public class OrderService(DatabaseContext db) : IOrderService
+public class OrderService(IMemoryCache cache, DatabaseContext db) : IOrderService
 {
     public async Task CreateOrderAsync(OrderDto orderDto)
     {
@@ -26,7 +27,7 @@ public class OrderService(DatabaseContext db) : IOrderService
         decimal orderSum = 0;
         foreach (var item in orderDto.Items)
         {
-            var dish = db.Dishes.Include(d => d.Menu).FirstOrDefault(d => d.Id == item.DishId);
+            var dish = db.Dishes.Include(d => d.Menu).FirstOrDefault(d => d.Id == item.Dish.Id);
             
             if (dish == null) 
                 throw new InvalidDataException("Dish not found");
@@ -62,5 +63,42 @@ public class OrderService(DatabaseContext db) : IOrderService
         
         
         await db.SaveChangesAsync();
+    }
+
+    public IReadOnlyList<OrderDto> GetOrders(DateOnly date)
+    {
+        var key = $"menu_{date}";
+        
+        if (cache.TryGetValue<IReadOnlyList<OrderDto>>(key, out var cached))
+            if (cached != null) return cached;
+
+        var result = db.Orders
+            .AsNoTracking()
+            .Where(o => o.Menu.MenuDate == date)
+            .Select(o => new OrderDto
+            {
+                FullName = o.Employee.FullName,
+                PersonnelNumber = o.Employee.PersonnelNumber,
+                Items = o.OrderDishes.Select(od => new OrderItemDto
+                {
+                    Quantity = od.Quantity,
+                    Dish = new DishDto
+                    {
+                        Id =  od.Dish.Id,
+                        Name = od.Dish.Name,
+                        Price = od.Dish.Price,
+                        MenuDate = od.Dish.Menu.MenuDate
+                    }
+                }).ToList()
+            })
+            .ToList();
+
+        if (result.Count > 0)
+        {
+            cache.Set( key, result,
+                TimeSpan.FromSeconds(30) );
+        }
+
+        return result;
     }
 }

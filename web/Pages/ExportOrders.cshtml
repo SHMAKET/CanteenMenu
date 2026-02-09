@@ -1,0 +1,60 @@
+@page "{handler?}"
+@model web.Pages.ExportOrdersModel
+
+@{
+    ViewData["Title"] = "Экспорт заявок";
+}
+
+@if (Model.OrderDtos == null)
+{
+<form method="get" class="text-sm-start text-lg-center" asp-page-handler="Orders">
+    <div class="row d-flex align-items-stretch">
+            
+        <div class="col-md-3 d-flex flex-column equal-height">
+            <label for="date" class="form-label">дата заявок</label>
+            <div class="input-group">
+                <input type="date" class="form-control" id="date" name="date">
+            </div>
+        </div>
+        
+    </div>
+    
+    <div class="row">
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary w-25">Продолжить</button>
+        </div>
+    </div>
+</form>
+}
+@if (Model.OrderDtos != null && Model.OrderDtos.Any())
+{
+    <form method="get" class="text-sm-start text-lg-center" asp-page-handler="Exel">
+        <h3>Заявки на @Model.SelectDate </h3>
+        <table class="table border-bottom align-middle">
+            <thead>
+            <tr>
+                <th class="text-center">Таб №</th>
+                <th class="text-center">Фамилия И.О.</th>
+                <th class="text-center">Сумма</th>
+                <th class="text-center">Заявка обеда</th>
+            </tr>
+            </thead>
+            @foreach (var order in Model.OrderDtos)
+            {
+                <tr>
+                    <td>@order.PersonnelNumber</td>
+                    <td>@order.FullName</td>
+                    <td>@order.TotalSum.ToString("F2")</td>
+                    <td class="text-start">
+                        @foreach (var item in order.Items)
+                        {
+                            <a>@item.Quantity шт - @item.Dish.Name;</a><br/>
+                        }
+                    </td>
+                </tr>
+            }
+        </table>
+    
+        <button type="submit" class="btn btn-primary" asp-page-handler="Confirm">Подтвердить</button>
+    </form>
+}

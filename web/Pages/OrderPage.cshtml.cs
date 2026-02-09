@@ -29,7 +29,7 @@ public class OrderPageModel(
             var Id = int.Parse(Request.Query[$"meals[{index}].Id"]);
             var Qty = uint.Parse(Request.Query[$"meals[{index}].Qty"]);
 
-            orderItems.Add(new OrderItemDto {  DishId = Id, Quantity = Qty });
+            orderItems.Add(new OrderItemDto {  Dish = new DishDto {Id = Id}, Quantity = Qty });
 
             index++;
         }
@@ -45,7 +45,8 @@ public class OrderPageModel(
         }
         catch (Exception e)
         {
-            Console.WriteLine($"{e.GetType().FullName} - {e.Message}");
+            //Console.WriteLine($"{e.GetType().FullName} - {e.Message}");
+            throw e;
         }
     }
 }
