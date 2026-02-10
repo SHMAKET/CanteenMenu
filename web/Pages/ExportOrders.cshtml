@@ -28,8 +28,8 @@
 }
 @if (Model.OrderDtos != null && Model.OrderDtos.Any())
 {
-    <form method="get" class="text-sm-start text-lg-center" asp-page-handler="Exel">
-        <h3>Заявки на @Model.SelectDate </h3>
+    <form method="get" class="text-sm-start text-lg-center" asp-page-handler="Excel">
+        <h3>Заявки на @Model.OrderDtos[0].Items[0].Dish.MenuDate.ToString("dd.MM.yyyy г.") </h3>
         <table class="table border-bottom align-middle">
             <thead>
             <tr>
@@ -55,6 +55,6 @@
             }
         </table>
     
-        <button type="submit" class="btn btn-primary" asp-page-handler="Confirm">Подтвердить</button>
+        <button type="submit" class="btn btn-primary">Скачать Excel</button>
     </form>
 }

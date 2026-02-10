@@ -28,6 +28,7 @@ builder.Services.AddScoped<IExcelDishesParser, ExcelDishesParser>();
 builder.Services.AddScoped<IMenuImportService, MenuImportService>();
 builder.Services.AddScoped<IDishesService, DishesService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IOrderExcelExportService, OrderExcelExportService>();
 
 var app = builder.Build();
 
