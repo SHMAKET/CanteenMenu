@@ -92,13 +92,13 @@ body {
   margin-bottom: 60px;
 }
 
-.border-top, .border-bottom, .border-left, .border-right, .border {
-  border-color: var(--bs-border-color) !important;
-}
-
 .favicon {
   width: 24px;
   height: 24px;
+}
+
+.border-top, .border-bottom, .border-left, .border-right, .border {
+  border-color: var(--bs-border-color) !important;
 }
 
 .table {

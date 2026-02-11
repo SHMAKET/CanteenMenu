@@ -13,40 +13,141 @@ public class OrderPageModel(
     private readonly ILogger<OrderPageModel> _logger = logger;
     private readonly DateOnly _todayDate = DateOnly.FromDateTime(DateTime.Now);
     
-    public async Task<IActionResult> OnGetMealsAsync() => 
-        new JsonResult(await dishesService.GetListMenuAsync(_todayDate));
-
-    public async Task OnGetOrderAsync()
+    /// <summary>
+    /// GET handler: returns list of available dishes for today
+    /// </summary>
+    public async Task<IActionResult> OnGetMealsAsync()
     {
-        //var menu = await dishesService.GetListMenuAsync(_todayDate);
-        var personnelNumber = Request.Query["personnelNumber"].ToString();
-        var fio = Request.Query["FIO"].ToString();
-        var orderItems = new List<OrderItemDto>();
-        
-        int index = 0;
-        while (Request.Query.ContainsKey($"meals[{index}].Id"))
+        try
         {
-            var Id = int.Parse(Request.Query[$"meals[{index}].Id"]);
-            var Qty = uint.Parse(Request.Query[$"meals[{index}].Qty"]);
-
-            orderItems.Add(new OrderItemDto {  Dish = new DishDto {Id = Id}, Quantity = Qty });
-
-            index++;
+            var meals = await dishesService.GetListMenuAsync(_todayDate);
+            return new JsonResult(meals);
         }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to load meals");
+            return new JsonResult(new { error = "Failed to load meals" })
+            {
+                StatusCode = 500
+            };
+        }
+    }
+
+    /// <summary>
+    /// POST handler: creates new order
+    /// Accepts JSON body with order data
+    /// </summary>
+    public async Task<IActionResult> OnPostCreateOrderAsync([FromBody] CreateOrderRequest? request)
+    {
+        // Validation
+        if (request == null)
+        {
+            return new JsonResult(new { success = false, error = "Invalid request" })
+            {
+                StatusCode = 400
+            };
+        }
+
+        if (string.IsNullOrWhiteSpace(request.PersonnelNumber))
+        {
+            return new JsonResult(new { success = false, error = "Personnel number is required" })
+            {
+                StatusCode = 400
+            };
+        }
+
+        if (string.IsNullOrWhiteSpace(request.FullName))
+        {
+            return new JsonResult(new { success = false, error = "Full name is required" })
+            {
+                StatusCode = 400
+            };
+        }
+
+        if (request.Items.Count == 0)
+        {
+            return new JsonResult(new { success = false, error = "Order must contain at least one item" })
+            {
+                StatusCode = 400
+            };
+        }
+
+        // Validate each item
+        foreach (var item in request.Items)
+        {
+            if (item.DishId <= 0)
+            {
+                return new JsonResult(new { success = false, error = "Invalid dish ID" })
+                {
+                    StatusCode = 400
+                };
+            }
+
+            if (item.Quantity <= 0)
+            {
+                return new JsonResult(new { success = false, error = "Quantity must be greater than zero" })
+                {
+                    StatusCode = 400
+                };
+            }
+        }
+
+        // Map to domain DTOs
+        var orderItems = request.Items.Select(item => new OrderItemDto
+        {
+            Dish = new DishDto { Id = item.DishId },
+            Quantity = Convert.ToUInt32(item.Quantity)
+        }).ToList();
 
         try
         {
             await orderService.CreateOrderAsync(new OrderDto
             {
-                FullName = fio,
-                PersonnelNumber = personnelNumber,
+                FullName = request.FullName,
+                PersonnelNumber = request.PersonnelNumber,
                 Items = orderItems
             });
+
+            _logger.LogInformation(
+                "Order created successfully for {PersonnelNumber} ({FullName}), {ItemCount} items",
+                request.PersonnelNumber,
+                request.FullName,
+                request.Items.Count
+            );
+
+            return new JsonResult(new { success = true });
         }
-        catch (Exception e)
+        catch (Exception ex)
         {
-            //Console.WriteLine($"{e.GetType().FullName} - {e.Message}");
-            throw e;
+            _logger.LogError(
+                ex,
+                "Failed to create order for {PersonnelNumber}",
+                request.PersonnelNumber
+            );
+
+            return new JsonResult(new { success = false, error = "Server error occurred" })
+            {
+                StatusCode = 500
+            };
         }
+    }
+    
+    /// <summary>
+    /// Request model for creating an order
+    /// </summary>
+    public record CreateOrderRequest
+    {
+        public string PersonnelNumber { get; set; } = string.Empty;
+        public string FullName { get; set; } = string.Empty;
+        public IReadOnlyList<OrderItemRequest> Items { get; set; } = [];
+    }
+
+    /// <summary>
+    /// Single item in the order
+    /// </summary>
+    public record OrderItemRequest
+    {
+        public int DishId { get; set; }
+        public int Quantity { get; set; }
     }
 }

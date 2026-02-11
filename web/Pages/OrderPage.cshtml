@@ -1,77 +1,139 @@
 @page
 @model web.Pages.OrderPageModel
-
 @{
-    ViewData["Title"] = "Заявки";
+    ViewData["Title"] = "Оформление заказа";
 }
 
-<form method="get" class="text-sm-start text-lg-center" asp-page-handler="Order">
-    <div class="row d-flex align-items-stretch">
-            
-        <div class="col-md-3 d-flex flex-column equal-height">
-            <label for="personnelNumber" class="form-label">Табельный номер</label>
-            <div class="input-group">
-                <input type="number" class="form-control" id="personnelNumber" name="personnelNumber">
+<link rel="stylesheet" href="css/Order.css" asp-append-version="true"/>
+
+<div class="container mt-4">
+    <h1 class="mb-4">Оформление заказа обеда</h1>
+
+    <form id="orderForm">
+        @Html.AntiForgeryToken()
+        <!-- Информация о сотруднике -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Информация о сотруднике</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="personnelNumber" class="form-label">Табельный номер <span class="text-danger">*</span></label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="personnelNumber"
+                            name="personnelNumber"
+                            required
+                            placeholder="Введите табельный номер">
+                        <div class="invalid-feedback">
+                            Табельный номер обязателен
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="FIO" class="form-label">ФИО <span class="text-danger">*</span></label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="FIO"
+                            name="FIO"
+                            required
+                            placeholder="Введите полное ФИО">
+                        <div class="invalid-feedback">
+                            ФИО обязательно
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Выбор блюд</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-10">
+                        <label for="mealSelect" class="form-label">Блюдо</label>
+                        <select class="form-select" id="mealSelect">
+                            <option value="">Загрузка...</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button
+                            type="button"
+                            class="btn btn-primary w-100"
+                            id="addMealBtn">
+                            Добавить
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th>Наименование</th>
+                            <th class="text-end">Цена</th>
+                            <th class="text-center" style="width: 120px;">Количество</th>
+                            <th class="text-end">Сумма</th>
+                            <th class="text-center" style="width: 80px;"> </th>
+                        </tr>
+                        </thead>
+                        <tbody id="mealTableBody" class="border-bottom">
+                        <tr class="text-muted">
+                            <td colspan="5" class="text-center py-4">
+                                Блюда не выбраны. Добавьте блюда из списка выше.
+                            </td>
+                        </tr>
+                        </tbody>
+                        <tfoot>
+                        <tr class="table-active fw-bold">
+                            <td colspan="3" class="text-end">Итого:</td>
+                            <td class="text-end">
+                                <span id="totalSum">0</span>
+                            </td>
+                            <td></td>
+                        </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="alert alert-warning d-none" id="noMealsWarning">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    Добавьте хотя бы одно блюдо в заказ
+                </div>
             </div>
         </div>
 
-        <div class="col-md-3 d-flex flex-column equal-height">
-            <label for="FIO" class="form-label">Фамилия И.О.</label>
-            <div class="input-group">
-                <input type="text" class="form-control" id="FIO" name="FIO">
-            </div>
-        </div>
-            
-    </div>
-        
-    <!-- Adding meals -->
-    <div class="row mb-3 mt-3">
-        <div class="col-md-6">
-            <select id="mealSelect" class="form-select mb-2">
-                <option value="">Выберите блюдо</option>
-            </select>
-        </div>
-        <div class="col-md-2">
-            <button type="button" id="addMealBtn" class="btn btn-secondary mb-2">
-                Добавить
+        <!-- Кнопки управления -->
+        <div class="d-flex justify-content-between">
+            <button
+                type="button"
+                class="btn btn-secondary"
+                id="clearBtn">
+                Очистить форму
+            </button>
+            <button
+                type="submit"
+                class="btn btn-success btn-lg"
+                id="submitBtn">
+                Оформить заказ
             </button>
         </div>
-    </div>
-        
-    <!-- Table -->
-    <div class="row">
-        <div class="col-12">
-            <table class="table table-bordered align-middle">
-                <thead>
-                <tr>
-                    <th>Наименование</th>
-                    <th class="text-end">Цена</th>
-                    <th class="text-center">Количество</th>
-                    <th class="text-end">Сумма</th>
-                    <th>==</th>
-                </tr>
-                </thead>
-                <tbody id="mealTableBody">
-                <!-- Space for lines -->
-                </tbody>
-                <tfoot>
-                <tr>
-                    <th colspan="3" class="text-end">Итого:</th>
-                    <th class="text-end" id="totalSum">0</th>
-                    <th></th>
-                </tr>
-                </tfoot>
-            </table>
-        </div>
-    </div>
-        
-    <div class="row">
-        <div class="col-12">
-            <input type="hidden" name="meals" id="mealsInput">
-            <button type="submit" class="btn btn-primary w-25">Заказать</button>
-        </div>
-    </div>
-        
-</form>
+    </form>
 
-<script src="js/order.js"></script>
+    <!-- Alert для уведомлений -->
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+        <div id="successAlert" class="alert alert-success alert-dismissible fade" role="alert">
+            <strong>Успешно!</strong> Заказ успешно создан.
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div id="errorAlert" class="alert alert-danger alert-dismissible fade" role="alert">
+            <strong>Ошибка!</strong> <span id="errorMessage"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    </div>
+</div>
+<script src="~/js/order.js"></script>

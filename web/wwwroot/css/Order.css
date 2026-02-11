@@ -1,0 +1,7 @@
+.card {
+    background-color: var(--bs-secondary-bg);
+}
+
+.table-active {
+    color: var(--bs-body-color);
+}
