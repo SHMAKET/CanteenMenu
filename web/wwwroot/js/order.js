@@ -30,8 +30,7 @@ async function loadMeals() {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        const data = await response.json();
-        return data;
+        return await response.json();
     } catch (error) {
         console.error('Failed to load meals:', error);
         showError('Не удалось загрузить список блюд. Попробуйте обновить страницу.');
@@ -102,7 +101,7 @@ function renderSelect() {
     availableMeals.forEach(meal => {
         const option = document.createElement("option");
         option.value = meal.id;
-        option.textContent = `${meal.name} — ${meal.price} ₽`;
+        option.textContent = `${meal.name} — ${meal.price}`;
         mealSelect.appendChild(option);
     });
 }
@@ -116,7 +115,7 @@ function renderRow(meal) {
 
     row.innerHTML = `
         <td>${escapeHtml(meal.name)}</td>
-        <td class="text-end">${meal.price} ₽</td>
+        <td class="text-end">${meal.price}</td>
         <td class="text-center">
             <input 
                 type="number" 
@@ -126,7 +125,7 @@ function renderRow(meal) {
                 class="form-control form-control-sm text-center qty-input"
                 data-id="${meal.id}">
         </td>
-        <td class="text-end sum">${(meal.price * meal.qty).toFixed(2)} ₽</td>
+        <td class="text-end sum">${(meal.price * meal.qty).toFixed(2)}</td>
         <td class="text-center">
             <button 
                 type="button" 
@@ -230,7 +229,7 @@ function updateQuantity(mealId, newQty) {
     // Update row
     const row = tableBody.querySelector(`tr[data-id="${mealId}"]`);
     if (row) {
-        row.querySelector('.sum').textContent = `${(meal.price * qty).toFixed(2)} ₽`;
+        row.querySelector('.sum').textContent = `${(meal.price * qty).toFixed(2)}`;
         row.querySelector('.qty-input').value = qty;
     }
 

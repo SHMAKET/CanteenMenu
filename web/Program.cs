@@ -22,6 +22,16 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
 });
 
 // Add services to the container.
+builder.WebHost.ConfigureKestrel(serverOptions =>
+{
+    serverOptions.Limits.MaxRequestHeadersTotalSize = 65536;  // 64KB for all headers
+    serverOptions.Limits.MaxRequestHeaderCount = 100;         // max headers
+    serverOptions.Limits.MaxRequestLineSize = 16384;          // 16KB for request line
+    serverOptions.Limits.MaxRequestBodySize = 52428800;       // 50MB for body
+    serverOptions.Limits.KeepAliveTimeout = TimeSpan.FromMinutes(2);
+    serverOptions.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(30);
+});
+
 builder.Services.AddRazorPages();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IExcelDishesParser, ExcelDishesParser>();
