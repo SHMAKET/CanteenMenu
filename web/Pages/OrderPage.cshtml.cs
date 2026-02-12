@@ -8,9 +8,9 @@ namespace web.Pages;
 public class OrderPageModel(
     ILogger<OrderPageModel> logger, 
     IDishesService dishesService, 
-    IOrderService orderService) : PageModel
+    IOrderService orderService,
+    IMenuImportService menuImportService) : PageModel
 {
-    private readonly ILogger<OrderPageModel> _logger = logger;
     private readonly DateOnly _todayDate = DateOnly.FromDateTime(DateTime.Now);
     
     /// <summary>
@@ -21,11 +21,19 @@ public class OrderPageModel(
         try
         {
             var meals = await dishesService.GetListMenuAsync(_todayDate);
+
+            if (meals.Count != 0) return new JsonResult(meals);
+            var imported = await menuImportService.TryImportFromFileAsync(_todayDate);
+            if (imported)
+            {
+                meals = await dishesService.GetListMenuAsync(_todayDate);
+            }
+
             return new JsonResult(meals);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to load meals");
+            logger.LogError(ex, "Failed to load meals");
             return new JsonResult(new { error = "Failed to load meals" })
             {
                 StatusCode = 500
@@ -108,7 +116,7 @@ public class OrderPageModel(
                 Items = orderItems
             });
 
-            _logger.LogInformation(
+            logger.LogInformation(
                 "Order created successfully for {PersonnelNumber} ({FullName}), {ItemCount} items",
                 request.PersonnelNumber,
                 request.FullName,
@@ -119,7 +127,7 @@ public class OrderPageModel(
         }
         catch (Exception ex)
         {
-            _logger.LogError(
+            logger.LogError(
                 ex,
                 "Failed to create order for {PersonnelNumber}",
                 request.PersonnelNumber

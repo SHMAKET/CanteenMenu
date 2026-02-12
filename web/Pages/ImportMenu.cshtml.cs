@@ -11,9 +11,6 @@ public class ImportMenuModel(
     IExcelDishesParser parser,
     IMenuImportService menuImportService) : PageModel
 {
-    private readonly ILogger<ImportMenuModel> _logger = logger;
-    private readonly IExcelDishesParser _parser = parser;
-    private readonly IMenuImportService _menuImportService = menuImportService;
     private const string TempKey = "PreviewDishes";
     
     [BindProperty]
@@ -32,7 +29,7 @@ public class ImportMenuModel(
         try
         {
             using var stream = ExcelFile.OpenReadStream();
-            var parsed = _parser.Parse(stream).ToList();
+            var parsed = parser.Parse(stream).ToList();
 
             TempData[TempKey] = JsonSerializer.Serialize(parsed);
             Dishes = parsed;
@@ -68,13 +65,11 @@ public class ImportMenuModel(
 
         Dishes = JsonSerializer.Deserialize<List<DishDto>>(json!.ToString()!)!;
         
-        await _menuImportService.ImportAsync(Dishes);
+        await menuImportService.ImportAsync(Dishes);
         
         Messages.Add($"Подтверждено {Dishes.Count} блюд из меню на {Dishes[0].MenuDate.ToString("dd MMMM yyyyг. (dddd)")}");
         Dishes = null;
 
         return Page();
     }
-    
-    public void OnGet() {}
 }
