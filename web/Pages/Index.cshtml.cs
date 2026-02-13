@@ -5,9 +5,12 @@ namespace web.Pages;
 
 public class IndexModel(ILogger<IndexModel> logger) : PageModel
 {
-    private readonly ILogger<IndexModel> _logger = logger;
-
     public void OnGet()
     {
+        logger.LogTrace("TRACE test");
+        logger.LogDebug("DEBUG test");
+        logger.LogInformation("INFO test");
+        logger.LogWarning("WARN test");
+        logger.LogError("ERROR test");
     }
 }
