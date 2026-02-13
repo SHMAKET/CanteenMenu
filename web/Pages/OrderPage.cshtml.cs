@@ -25,9 +25,7 @@ public class OrderPageModel(
             if (meals.Count != 0) return new JsonResult(meals);
             var imported = await menuImportService.TryImportFromFileAsync(_todayDate);
             if (imported)
-            {
                 meals = await dishesService.GetListMenuAsync(_todayDate);
-            }
 
             return new JsonResult(meals);
         }

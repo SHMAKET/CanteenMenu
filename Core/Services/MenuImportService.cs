@@ -92,8 +92,12 @@ public class MenuImportService(
     {
         try
         {
-            //const string networkPath = @"T:\Меню столовой";
+#if DEBUG
             const string networkPath = @"/mnt/deploySite/Меню столовой/";
+#endif
+#if RELEASE
+            const string networkPath = @"\\93.100.103.7\sharing\Меню столовой";
+#endif
             
             if (!Directory.Exists(networkPath))
             {

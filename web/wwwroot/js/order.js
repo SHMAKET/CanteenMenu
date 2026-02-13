@@ -16,6 +16,7 @@ const noMealsWarning = document.getElementById("noMealsWarning");
 const successAlert = document.getElementById("successAlert");
 const errorAlert = document.getElementById("errorAlert");
 const errorMessage = document.getElementById("errorMessage");
+const alertDiv = document.getElementById("Alert");
 
 // ===== API CALLS =====
 
@@ -343,9 +344,11 @@ async function handleSubmit(e) {
  */
 function showSuccess() {
     successAlert.classList.add('show');
+    alertDiv.classList.remove('d-none');
 
     setTimeout(() => {
         successAlert.classList.remove('show');
+        alertDiv.classList.add('d-none');
     }, 5000);
 }
 
@@ -354,10 +357,12 @@ function showSuccess() {
  */
 function showError(message) {
     errorMessage.textContent = message;
+    alertDiv.classList.remove('d-none');
     errorAlert.classList.add('show');
 
     setTimeout(() => {
         errorAlert.classList.remove('show');
+        alertDiv.classList.add('d-none');
     }, 7000);
 }
 

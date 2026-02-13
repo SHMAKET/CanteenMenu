@@ -10,18 +10,21 @@ var logPath = Path.Combine(AppContext.BaseDirectory, "logs", "app-.log");
 Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "logs"));
 
 Log.Logger = new LoggerConfiguration()
-    .MinimumLevel.Verbose()                     // <-- писать всё
-    .MinimumLevel.Override("Microsoft", LogEventLevel.Verbose)
+    .MinimumLevel.Information()
+    .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Debug)
     .Enrich.FromLogContext()
-    .WriteTo.Console()                          // видно в консоли
+    .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
     .WriteTo.File(
         logPath,
         rollingInterval: RollingInterval.Day,
         retainedFileCountLimit: 30,
         fileSizeLimitBytes: 10_000_000,
         rollOnFileSizeLimit: true,
-        shared: true)
+        shared: true,
+        outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
     .CreateLogger();
+
 
 try
 {
