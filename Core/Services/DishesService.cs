@@ -39,6 +39,25 @@ public class DishesService(IMemoryCache cache, DatabaseContext db) : IDishesServ
         return result;
     }
 
+    public async Task<IReadOnlyList<DishDto>> GetDishesByIdsAsync(IEnumerable<int> ids)
+    {
+        var idList = ids.ToList();
+    
+        var dishes = await db.Dishes
+            .AsNoTracking()
+            .Include(dish => dish.Menu)
+            .Where(d => idList.Contains(d.Id))
+            .ToListAsync();
+    
+        return dishes.Select(dish => new DishDto
+        {
+            Id = dish.Id,
+            Name = dish.Name,
+            MenuDate = dish.Menu.MenuDate,
+            Price = dish.Price,
+        }).ToList();
+    }
+
 
     public DishDto? GetDishById(int id)
     {
