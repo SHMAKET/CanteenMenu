@@ -1,10 +1,14 @@
 using ClosedXML.Excel;
 using Core.Dto;
 using Core.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace Core.Services;
 
-public class OrderExcelExportService: IOrderExcelExportService
+public class OrderExcelExportService(
+    IDishesService dishesService,
+    ILogger<IOrderExcelExportService> logger
+    ): IOrderExcelExportService
 {
     public byte[] ExportOrders(
         DateOnly date,
@@ -97,7 +101,7 @@ public class OrderExcelExportService: IOrderExcelExportService
             if (text.Contains('\n'))
                 cell.Style.Alignment.WrapText = true;
             
-            row.Height = Math.Max(row.Height, (text.Count(c => c == '\n') + 1) * 60);
+            row.Height = (text.Count(c => c == '\n') + 1) * 60;
         }
     }
     
@@ -116,5 +120,175 @@ public class OrderExcelExportService: IOrderExcelExportService
 
         totalCell.FormulaA1 =
             $"SUM({col}{dataStartRow}:{col}{dataEndRow})";
+    }
+    
+    
+    public async Task<bool> InsertToExcel(OrderDto order, string path)
+    {
+        return await Task.Run(async () =>
+        {
+            const int retryCount = 90;
+            const int delayMinutes = 1;
+
+            for (var i = 0; i < retryCount; i++)
+            {
+                if (IsFileOpenedByAnotherProcess(path))
+                {
+                    if (i == retryCount - 1)
+                        break;
+                
+                    await Task.Delay(TimeSpan.FromMinutes(delayMinutes));
+                    continue;
+                }
+                
+                var tempPath = Path.GetTempFileName();
+                var backupPath = path + ".bak";
+                FileStream? lockStream = null;
+                File.Copy(path, backupPath, overwrite: true);
+
+                try
+                {
+                    lockStream = new FileStream(
+                        path,
+                        FileMode.Open,
+                        FileAccess.ReadWrite,
+                        FileShare.None
+                    );
+                    CreateLockFile(path);
+                    logger.LogInformation("file {path} locked", path);
+
+                    using var workbook = new XLWorkbook(lockStream);
+                    var worksheet = workbook.Worksheet(1);
+
+                    var sumRow = FindSumRow(worksheet);
+                    if (sumRow == 0)
+                    {
+                        logger.LogError("file {path} processing error", path);
+                        return false;
+                    }
+
+                    var insertRow = FindFirstEmptyRow(worksheet, sumRow);
+                    var dishes = await dishesService.GetDishesByIdsAsync(
+                        order.Items.Select(o => o.Dish.Id).ToList());
+                    var dishDict = dishes.ToDictionary(d => d.Id);
+                    var formatItems = FormatItems(order.Items, dishDict);
+
+                    worksheet.Cell(insertRow, 1).Value = order.PersonnelNumber;
+                    worksheet.Cell(insertRow, 2).Value = order.FullName;
+                    worksheet.Cell(insertRow, 5).Value = formatItems;
+
+                    worksheet.Row(insertRow).Height = (formatItems.Count(c => c == '\n') + 1) * 45;
+                    worksheet.Row(insertRow).Unhide();
+                    worksheet.Row(insertRow).Style.Font.Bold = false;
+
+                    if (insertRow == sumRow)
+                    {
+                        worksheet.Row(sumRow).InsertRowsBelow(1);
+                        var newSumRow = sumRow + 1;
+                        var formula = worksheet.Cell(sumRow, 3).FormulaA1;
+                        worksheet.Cell(newSumRow, 3).FormulaA1 = UpdateSumFormula(formula, insertRow);
+                        worksheet.Cell(sumRow, 3).Clear();
+                    }
+
+                    workbook.SaveAs(tempPath);
+                    logger.LogInformation("save as {tempPath}", tempPath);
+                    return true;
+                }
+                catch (IOException ex)
+                {
+                    if (i == retryCount - 1)
+                        break;
+
+                    logger.LogError("IOException: {ex}", ex.Message);
+                    await Task.Delay(TimeSpan.FromMinutes(delayMinutes));
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "An error occured while inserting order\n{ex}", ex.Message);
+                    await Task.Delay(TimeSpan.FromMinutes(delayMinutes));
+                }
+                finally
+                {
+                    lockStream?.DisposeAsync();
+                    DeleteLockFile(path);
+                    if (File.Exists(tempPath))
+                    {
+                        File.Copy(tempPath, path, true);
+                        File.Delete(tempPath);
+                    }
+                    logger.LogInformation("file {path} unlock", path);
+                }
+            }
+
+            logger.LogWarning("the number of attempts has been exhausted");
+            return false;
+        });
+    }
+    
+    private static int FindSumRow(IXLWorksheet worksheet)
+    {
+        var lastRow = worksheet.LastRowUsed()?.RowNumber() ?? 0;
+        
+        for (var row = 4; row <= lastRow; row++)
+        {
+            var cell = worksheet.Cell(row, 3);
+            if (cell.HasFormula && cell.FormulaA1.StartsWith("SUM", StringComparison.OrdinalIgnoreCase))
+                return row;
+        }
+
+        return 0;
+    }
+    
+    private static int FindFirstEmptyRow(IXLWorksheet worksheet, int sumRow)
+    {
+        for (var row = 4; row < sumRow; row++)
+        {
+            if (worksheet.Cell(row, 5).IsEmpty())
+                return row;
+        }
+
+        return sumRow;
+    }
+    
+    private static string FormatItems(List<OrderItemDto> items, Dictionary<int, DishDto> dishDict)
+    {
+        return string.Join(";\n", items.Select(i => 
+            $"{i.Quantity} шт - {dishDict[i.Dish.Id].Name}"));
+    }
+    
+    private static string UpdateSumFormula(string formula, int newRow)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(formula, @"SUM\(C(\d+):C(\d+)\)", 
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        if (!match.Success) return formula;
+        var startRow = match.Groups[1].Value;
+        var endRow = int.Parse(match.Groups[2].Value) + 1;
+        return $"SUM(C{startRow}:C{endRow})";
+    }
+    
+    private static string GetLockFilePath(string path)
+    {
+        var directory = Path.GetDirectoryName(path)!;
+        var fileName = Path.GetFileName(path);
+        return Path.Combine(directory, $"~${fileName}");
+    }
+
+    private static bool IsFileOpenedByAnotherProcess(string path)
+    {
+        return File.Exists(GetLockFilePath(path));
+    }
+
+    private static void CreateLockFile(string path)
+    {
+        var lockPath = GetLockFilePath(path);
+        using var fs = File.Create(lockPath);
+    }
+
+    private static void DeleteLockFile(string path)
+    {
+        var lockPath = GetLockFilePath(path);
+        if (File.Exists(lockPath))
+            File.Delete(lockPath);
     }
 }

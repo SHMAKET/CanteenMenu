@@ -9,7 +9,8 @@ public class OrderPageModel(
     ILogger<OrderPageModel> logger, 
     IDishesService dishesService, 
     IOrderService orderService,
-    IMenuImportService menuImportService) : PageModel
+    IMenuImportService menuImportService,
+    IOrderExcelExportService orderExcelExportService) : PageModel
 {
     private readonly DateOnly _todayDate = DateOnly.FromDateTime(DateTime.Now);
     
@@ -107,12 +108,14 @@ public class OrderPageModel(
 
         try
         {
-            await orderService.CreateOrderAsync(new OrderDto
+            var newOrder = new OrderDto
             {
                 FullName = request.FullName,
                 PersonnelNumber = request.PersonnelNumber,
                 Items = orderItems
-            });
+            };
+            
+           await orderService.CreateOrderAsync(newOrder);
 
             logger.LogInformation(
                 "Order created successfully for {PersonnelNumber} ({FullName}), {ItemCount} items",
@@ -121,6 +124,8 @@ public class OrderPageModel(
                 request.Items.Count
             );
 
+            if (!await orderExcelExportService.InsertToExcel(newOrder, "/home/denis/public/order/17.02.2026.xlsx"))
+                return new JsonResult(new { success = false, error = "Не удалось заполнить excel файл" });
             return new JsonResult(new { success = true });
         }
         catch (Exception ex)
@@ -131,7 +136,7 @@ public class OrderPageModel(
                 request.PersonnelNumber
             );
 
-            return new JsonResult(new { success = false, error = "Server error occurred" })
+            return new JsonResult(new { success = false, error = $"Server error occurred\n{ex.Message}" })
             {
                 StatusCode = 500
             };

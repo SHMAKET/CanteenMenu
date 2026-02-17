@@ -9,4 +9,6 @@ public interface IOrderExcelExportService
         IReadOnlyCollection<OrderDto> orders,
         string templatePath
     );
+    
+    Task<bool> InsertToExcel(OrderDto order, string path);
 }
