@@ -253,7 +253,8 @@ public class OrderExcelExportService(
     private static string FormatItems(List<OrderItemDto> items, Dictionary<int, DishDto> dishDict)
     {
         return string.Join(";\n", items.Select(i => 
-            $"{i.Quantity} шт - {dishDict[i.Dish.Id].Name}"));
+            $"{dishDict[i.Dish.Id].Name}" + 
+            (i.Quantity > 1 ? $" - {i.Quantity}шт." : string.Empty)));
     }
     
     private static string UpdateSumFormula(string formula, int newRow)

@@ -24,7 +24,6 @@ public class ExportOrdersModel(
         var selectDate = DateOnly.Parse(requestDate);
         OrderDtos = orderService.GetOrders(selectDate);
         TempData[TempKey] = JsonSerializer.Serialize(OrderDtos);
-        selectDate = selectDate;
         
         return Page();
     }

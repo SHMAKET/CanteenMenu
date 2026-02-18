@@ -5,13 +5,15 @@ using Data;
 using Data.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Core.Services;
 
 public class MenuImportService(
     DatabaseContext db, 
     ILogger<MenuImportService> logger,
-    IExcelDishesParser parser) : IMenuImportService
+    IExcelDishesParser parser,
+    IOptions<AppOptions> options) : IMenuImportService
 {
     public async Task ImportAsync(IEnumerable<DishDto> dishes)
     {
@@ -57,7 +59,8 @@ public class MenuImportService(
     {
         try
         {
-            var filePath = FindMenuFile(date);
+            var filePath = FileFinder.FindFile($@"Меню\s*0?{date.Day}[.,\-_]0?{date.Month}[.,\-_]{date.Year}\.xlsx?$", 
+                options.Value.MenuDirPath);
             
             if (filePath == null)
             {
@@ -86,38 +89,6 @@ public class MenuImportService(
         {
             logger.LogError(ex, "Failed to import menu from file for date {Date}", date);
             return false;
-        }
-    }
-    private string? FindMenuFile(DateOnly date)
-    {
-        try
-        {
-#if DEBUG
-            const string networkPath = @"/mnt/deploySite/Меню столовой/";
-#endif
-#if RELEASE
-            const string networkPath = @"\\93.100.103.7\sharing\Меню столовой";
-#endif
-            
-            if (!Directory.Exists(networkPath))
-            {
-                logger.LogWarning("Network share {Path} is not accessible", networkPath);
-                return null;
-            }
-
-            var pattern = $@"Меню\s*0?{date.Day}[.,\-_]0?{date.Month}[.,\-_]{date.Year}\.xls$";
-            var regex = new Regex(pattern, RegexOptions.IgnoreCase);
-
-            logger.LogInformation("Searching for menu file matching pattern: {Pattern} in {Path}", pattern, networkPath);
-
-            return Directory
-                .EnumerateFiles(networkPath, "*.xls", SearchOption.AllDirectories)
-                .FirstOrDefault(f => regex.IsMatch(Path.GetFileName(f)));
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to search for menu file for date {Date}", date);
-            return null;
         }
     }
 }

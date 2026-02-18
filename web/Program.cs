@@ -67,6 +67,9 @@ try
     builder.Services.AddScoped<IDishesService, DishesService>();
     builder.Services.AddScoped<IOrderService, OrderService>();
     builder.Services.AddScoped<IOrderExcelExportService, OrderExcelExportService>();
+   
+    builder.Services.Configure<Core.AppOptions>(
+        builder.Configuration.GetSection(Core.AppOptions.Section));
 
     var app = builder.Build();
 

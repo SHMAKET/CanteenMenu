@@ -2,6 +2,7 @@ using Core.Dto;
 using Core.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Options;
 
 namespace web.Pages;
 
@@ -10,6 +11,7 @@ public class OrderPageModel(
     IDishesService dishesService, 
     IOrderService orderService,
     IMenuImportService menuImportService,
+    IOptions<Core.AppOptions> options,
     IOrderExcelExportService orderExcelExportService) : PageModel
 {
     private readonly DateOnly _todayDate = DateOnly.FromDateTime(DateTime.Now);
@@ -114,8 +116,15 @@ public class OrderPageModel(
                 PersonnelNumber = request.PersonnelNumber,
                 Items = orderItems
             };
+
+            await orderService.CreateOrderAsync(newOrder);
+
+            var orderPath = Core.FileFinder.FindFile(
+                $@"Заявка\s*на\s*0?{_todayDate.Day}[.,\-_]0?{_todayDate.Month}[.,\-_]{_todayDate.Year}\.xlsx?$", 
+                options.Value.OrderDirPath);
             
-           await orderService.CreateOrderAsync(newOrder);
+            if (orderPath is null || !await orderExcelExportService.InsertToExcel(newOrder, orderPath))
+                return new JsonResult(new { success = false, error = "Не удалось заполнить excel файл" });
 
             logger.LogInformation(
                 "Order created successfully for {PersonnelNumber} ({FullName}), {ItemCount} items",
@@ -124,9 +133,16 @@ public class OrderPageModel(
                 request.Items.Count
             );
 
-            if (!await orderExcelExportService.InsertToExcel(newOrder, "/home/denis/public/order/17.02.2026.xlsx"))
-                return new JsonResult(new { success = false, error = "Не удалось заполнить excel файл" });
             return new JsonResult(new { success = true });
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException ex)
+        {
+            logger.LogError(ex, "Failed to create order {mess}", ex.InnerException?.Message);
+            
+            return new JsonResult(new { success = false, error = $"{ex.InnerException?.Message}" })
+            {
+                StatusCode = 500
+            };
         }
         catch (Exception ex)
         {
@@ -136,7 +152,7 @@ public class OrderPageModel(
                 request.PersonnelNumber
             );
 
-            return new JsonResult(new { success = false, error = $"Server error occurred\n{ex.Message}" })
+            return new JsonResult(new { success = false, error = $"{ex.Message}" })
             {
                 StatusCode = 500
             };
