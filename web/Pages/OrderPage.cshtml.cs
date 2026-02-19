@@ -120,7 +120,7 @@ public class OrderPageModel(
             await orderService.CreateOrderAsync(newOrder);
 
             var orderPath = Core.FileFinder.FindFile(
-                $@"Заявка\s*на\s*0?{_todayDate.Day}[.,\-_]0?{_todayDate.Month}[.,\-_]{_todayDate.Year}\.xlsx?$", 
+                $@"^(?!~\$)Заявка\s*на\s*0?{_todayDate.Day}[.,\-_]0?{_todayDate.Month}[.,\-_]{_todayDate.Year}\.xlsx?$", 
                 options.Value.OrderDirPath);
             
             if (orderPath is null || !await orderExcelExportService.InsertToExcel(newOrder, orderPath))

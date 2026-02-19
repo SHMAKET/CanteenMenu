@@ -363,7 +363,7 @@ function showError(message) {
     setTimeout(() => {
         errorAlert.classList.remove('show');
         alertDiv.classList.add('d-none');
-    }, 7000);
+    }, 70000);
 }
 
 // ===== EVENT LISTENERS =====

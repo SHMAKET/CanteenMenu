@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Core.Interfaces;
 using Core.Dto;
 using Data;
@@ -59,7 +58,7 @@ public class MenuImportService(
     {
         try
         {
-            var filePath = FileFinder.FindFile($@"Меню\s*0?{date.Day}[.,\-_]0?{date.Month}[.,\-_]{date.Year}\.xlsx?$", 
+            var filePath = FileFinder.FindFile($@"^(?!~\$)Меню\s*0?{date.Day}[.,\-_]0?{date.Month}[.,\-_]{date.Year}\.xlsx?$", 
                 options.Value.MenuDirPath);
             
             if (filePath == null)
